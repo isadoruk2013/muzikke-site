@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<title>Murat Göğebakan Şarkıları</title>
+
+<!-- Dinamik RGB dönen üçgen favicon -->
+<link id="dynamicFavicon" rel="icon" type="image/png" href="">
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    padding: 20px;
+    text-align: center;
+    transition: 0.4s;
+}
+
+/* TEMALAR */
+body.light { background: #f2f2f2; color: #111; }
+body.dark { background: #0d0d0d; color: white; }
+
+/* Başlık */
+h1 { font-size: 32px; margin-bottom: 20px; }
+
+/* Kart */
+.song {
+    background: #1a1a1a;
+    padding: 15px;
+    margin: 15px auto;
+    width: 90%;
+    max-width: 450px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid #333;
+    font-size: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: 0.3s;
+}
+
+/* RGB hover çizgisi */
+.song::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 5px;
+    width: 100%;
+    background: linear-gradient(90deg,
+        red, orange, yellow, lime, cyan, blue, magenta, red);
+    background-size: 400%;
+    filter: blur(4px);
+    transform: translateY(10px);
+    opacity: 0;
+    transition: 0.4s;
+}
+
+.song:hover::after {
+    opacity: 1;
+    transform: translateY(0);
+    animation: rgbLine 3s linear infinite;
+}
+
+@keyframes rgbLine {
+    0% { background-position: 0%; }
+    100% { background-position: 400%; }
+}
+
+.song:hover { transform: scale(1.05); }
+
+body.light .song {
+    background: #fff;
+    color: #111;
+    border: 1px solid #ccc;
+}
+
+iframe {
+    width: 90%;
+    max-width: 700px;
+    height: 400px;
+    margin-top: 30px;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 0 25px #000;
+}
+
+/* Tema butonu */
+#themeToggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #222;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    transition: 0.3s;
+}
+
+body.light #themeToggle { background: #ddd; color: #111; }
+</style>
+</head>
+
+<body>
+
+<div id="themeToggle">🌙</div>
+
+<h1>Murat Göğebakan Şarkıları</h1>
+
+<!-- Linkler bozulsa bile sorun yok → otomatik düzeliyor -->
+<div class="song" onclick="playSong('https://www.youtube.com/watch?v=r0EZPxMfb1Q')">🎵 Ay Yüzlüm</div>
+<div class="song" onclick="playSong('https://youtu.be/3z0IT3bXm_E')">🎵 Vurgunum</div>
+<div class="song" onclick="playSong('www.youtube.com/watch?v=1KEx9h2hdz8')">🎵 Yaralı</div>
+<div class="song" onclick="playSong('https://www.youtube.com/embed/INYGIyX_d78')">🎵 Sana Olan Aşkım Şahit</div>
+
+<iframe id="player"
+allow="accelerometer; autoplay; encrypted-media"
+referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+<script>
+/* -------------------------------------
+   RGB + DÖNEN + ÜÇGEN FAVICON
+------------------------------------- */
+const favicon = document.getElementById("dynamicFavicon");
+const canvas = document.createElement("canvas");
+canvas.width = 64;
+canvas.height = 64;
+const ctx = canvas.getContext("2d");
+
+let hue = 0;
+let angle = 0;
+
+function updateFavicon() {
+    hue = (hue + 1) % 360;
+    angle += 2;
+
+    ctx.clearRect(0, 0, 64, 64);
+
+    ctx.save();
+    ctx.translate(32, 32);
+    ctx.rotate(angle * Math.PI / 180);
+
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(20, 18);
+    ctx.lineTo(-20, 18);
+    ctx.closePath();
+
+    ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+    ctx.fill();
+
+    ctx.restore();
+
+    favicon.href = canvas.toDataURL("image/png");
+}
+
+setInterval(updateFavicon, 50);
+updateFavicon();
+
+/* -------------------------------------
+   YouTube link temizleyici
+------------------------------------- */
+function fixYouTubeURL(url) {
+    url = url.trim();
+
+    if (!url.startsWith("http"))
+        url = "https://" + url;
+
+    if (url.includes("youtu.be/")) {
+        const id = url.split("youtu.be/")[1].split(/[?&]/)[0];
+        return "https://www.youtube.com/embed/" + id;
+    }
+
+    if (url.includes("watch?v=")) {
+        const id = url.split("watch?v=")[1].split("&")[0];
+        return "https://www.youtube.com/embed/" + id;
+    }
+
+    if (url.includes("/embed/"))
+        return url;
+
+    return url;
+}
+
+/* -------------------------------------
+   Video oynatma
+------------------------------------- */
+function playSong(url){
+    const fixedURL = fixYouTubeURL(url);
+    document.getElementById("player").src = fixedURL;
+}
+
+/* -------------------------------------
+   Tema sistemi
+------------------------------------- */
+const body = document.body;
+const btn = document.getElementById("themeToggle");
+
+const savedTheme = localStorage.getItem("theme");
+
+if(savedTheme){
+    body.className = savedTheme;
+    btn.textContent = savedTheme === "dark" ? "☀️" : "🌙";
+} else {
+    autoTheme();
+}
+
+btn.onclick = () => {
+    body.classList.toggle("dark");
+    body.classList.toggle("light");
+
+    const newTheme = body.classList.contains("dark") ? "dark" : "light";
+    localStorage.setItem("theme", newTheme);
+    btn.textContent = newTheme === "dark" ? "☀️" : "🌙";
+};
+
+function autoTheme(){
+    const saat = new Date().getHours();
+    if(6 <= saat && saat < 18){
+        body.classList.add("light");
+        btn.textContent = "🌙";
+    } else {
+        body.classList.add("dark");
+        btn.textContent = "☀️";
+    }
+}
+</script>
+
+</body>
+</html>
